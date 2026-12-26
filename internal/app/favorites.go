@@ -52,15 +52,49 @@ func (a *App) RenewFavorites(ctx context.Context) ([]store.Favorite, error) {
 	if err != nil {
 		return nil, err
 	}
+	cards, err := a.cardsOf(ctx, list)
+	if err != nil {
+		return nil, err
+	}
+	return a.Store.RenewFavorites(cards)
+}
+
+// SetBookmark keeps a mod from GameBanana for later, or takes it off that list.
+func (a *App) SetBookmark(ctx context.Context, id int, on bool) error {
+	if id <= 0 {
+		return errors.New("that is not a mod from GameBanana")
+	}
+	f := store.Favorite{Time: time.Now(), Card: gamebanana.Card{ID: id}}
+	if on {
+		cards, err := a.GB.Many(ctx, []int{id}, false)
+		if len(cards) != 1 {
+			return cmp.Or(err, error(gamebanana.ErrGone))
+		}
+		f.Card = cards[0]
+	}
+	return a.Store.SetBookmark(f, on)
+}
+
+// RenewBookmarks asks the site about the bookmarks.
+func (a *App) RenewBookmarks(ctx context.Context) ([]store.Favorite, error) {
+	list, err := a.Store.Bookmarks()
+	if err != nil {
+		return nil, err
+	}
+	cards, err := a.cardsOf(ctx, list)
+	if err != nil {
+		return nil, err
+	}
+	return a.Store.RenewBookmarks(cards)
+}
+
+// cardsOf asks the site how the mods look now.
+func (a *App) cardsOf(ctx context.Context, list []store.Favorite) ([]gamebanana.Card, error) {
 	ids := []int{}
 	for _, f := range list {
 		if f.Card.ID > 0 && !slices.Contains(ids, f.Card.ID) {
 			ids = append(ids, f.Card.ID)
 		}
 	}
-	cards, err := a.GB.Many(ctx, ids, false)
-	if err != nil {
-		return nil, err
-	}
-	return a.Store.RenewFavorites(cards)
+	return a.GB.Many(ctx, ids, false)
 }

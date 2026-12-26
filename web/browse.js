@@ -2,7 +2,8 @@
 import { $, main, dialog, el, icon, api, mentioned } from "./ui.js";
 import { isOld, learn, modID, previewHint, updatePreviews, updates } from "./updates.js";
 import { brokenNote, brokenPage, bug } from "./broken.js";
-import { star } from "./favorites.js";
+import { bookmark, bookmarks, lookAgain, renewBookmarks } from "./bookmarks.js";
+import { lookAtStars, star } from "./favorites.js";
 import { inGame } from "./play.js";
 import { view } from "./viewer.js";
 import { ask, removeHint, state, toast, checkParts, binButton, guard, show, visit, load, openMod, pending, onOff, reload, removeMods, setActive, go, render, renderPane, dropMenu, sinceText } from "./app.js";
@@ -11,7 +12,9 @@ const sortNames = {
   updated: "Recently updated", new: "Newest", downloads: "Most downloaded", likes: "Most liked", views: "Most viewed",
 };
 const b = {
-  cats: null, cat: 0, member: null, mine: false, search: "", sort: "updated", adult: "", missing: false, enableNew: false,
+  cats: null, cat: 0, member: null,
+  mine: false, // true for the installed mods, "saved" for the bookmarks
+  search: "", sort: "updated", adult: "", missing: false, enableNew: false,
   who: 0, // a character, inside a category of another kind such as UI
   mod: null, picture: 0, updates: 0,
 };
@@ -42,9 +45,10 @@ function standing(c) {
 
 /* ---------- lists ---------- */
 
-const key = () => JSON.stringify([b.cat, b.member?.id, b.mine, b.mine ? "" : b.search.trim(), b.sort, b.adult, b.missing, b.who]);
+const key = () => JSON.stringify([b.cat, b.member?.id, b.mine, b.mine === true ? "" : b.search.trim(), b.sort, b.adult, b.missing, b.who]);
 
 function openList(fresh) {
+  if (b.mine === "saved") { openSaved(); return; }
   const k = key();
   list = fresh ? null : lists.get(k);
   if (fresh) lists.clear();
@@ -55,6 +59,23 @@ function openList(fresh) {
   if (lists.size > 8) lists.delete(lists.keys().next().value);
   more(list, fresh);
 }
+
+// The bookmarks are all here already, so this list is made again each time.
+function openSaved() {
+  const y = list?.saved ? list.y : 0, q = b.search.trim().toLowerCase(), every = bookmarks();
+  const cards = every.filter((c) => !q || [c.name, c.author, c.category].join(" ").toLowerCase().includes(q));
+  const grid = el("div", { class: "grid wide" }, cards.map(card));
+  list = { saved: true, key: key(), grid, end: el("div"), y, page: 1, more: false, ids: new Set(), cards, total: cards.length };
+  list.node = el("div", {}, grid, cards.length ? null : el("p", { class: "empty" }, every.length ? "No bookmarks match."
+    : "No bookmarks yet. Click the bookmark on a mod in Browse to keep it here until you install it."));
+}
+export async function showSaved() {
+  if (state.view !== "browse" || state.mod) b.mod = { id: -1 }; // so this counts as a new page
+  state.view = "browse";
+  state.mod = null;
+  await goBrowse({ mine: "saved" });
+}
+export function refillSaved() { if (b.mine === "saved" && !b.mod && state.view === "browse") b.refill?.(); }
 
 const watcher = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting) && list && !list.failed) more(list); }, { root: main, rootMargin: "1800px" });
 
@@ -149,7 +170,7 @@ export function card(c) {
       el("span", { class: "clip" }, c.image ? image(c.image, c.adult) : el("span", { class: "pic" }), badge(c)),
       el("span", { class: "words" }, el("span", { class: "name", title: c.name }, c.name),
         el("span", { class: "state" }, el("span", { class: "cut" }, c.author), el("span", {}, c.updated ? sinceText(b.sort === "new" ? c.added : c.updated) : "")))),
-    star(c),
+    star(c), bookmark(c),
     el("div", { class: "foot" },
       el("span", { class: "dim", title: c.likes + " likes" }, icon("like"), compact.format(c.likes || 0)),
       mine.length ? toggle(c) : c.downloads ? el("span", { class: "dim", title: c.downloads + " downloads" }, icon("download"), compact.format(c.downloads))
@@ -199,6 +220,7 @@ export function refreshBadges() {
     });
   }
   if (b.mod && state.view === "browse") aside();
+  refillSaved();
   if (state.view === "favorites" && !state.mod) state.refill?.();
 }
 
@@ -212,17 +234,18 @@ function count() {
 
 export async function renderBrowse() {
   if (b.mod) { renderPage(); return; }
+  const saved = b.mine === "saved", hint = saved ? "Search bookmarks" : "Search GameBanana";
   const search = el("input", {
-    type: "search", placeholder: "Search GameBanana", "aria-label": "Search GameBanana", value: b.search, spellcheck: "false",
+    type: "search", placeholder: hint, "aria-label": hint, value: b.search, spellcheck: "false",
     oninput: (e) => { clearTimeout(timer); timer = setTimeout(() => find(e.target.value), 350); },
     onkeydown: (e) => { if (e.key === "Enter") { clearTimeout(timer); find(e.target.value); } },
   });
   const find = guard(async (text) => {
     const id = modID(text.trim());
     if (id) { search.value = b.search; await openPage(id); return; }
-    if (text.trim() === b.search.trim() && !b.mine) return;
+    if (text.trim() === b.search.trim() && b.mine !== true) return;
     b.search = text;
-    b.mine = false;
+    if (!saved) b.mine = false;
     renderPane();
     fill(true);
   });
@@ -232,16 +255,18 @@ export async function renderBrowse() {
   function fill(top, fresh) {
     if (list && body.contains(list.node)) list.y = main.scrollTop;
     openList(fresh);
-    title.textContent = b.mine ? "Installed from GameBanana" : b.member ? "Mods by " + b.member.name : b.who ? name(b.cat) + ": " + name(b.who) : name(b.cat) || "Browse mods";
+    title.textContent = b.mine === "saved" ? "Bookmarked" : b.mine ? "Installed from GameBanana" : b.member ? "Mods by " + b.member.name : b.who ? name(b.cat) + ": " + name(b.who) : name(b.cat) || "Browse mods";
     filters.replaceChildren(
       ...(b.mine ? [] : [kindMenu(), whoMenu(), showMenu(() => fill(true))]),
       b.member ? el("button", { class: "quiet", onclick: guard(() => goBrowse({ cat: b.cat, who: b.who })) }, "Show all authors") : "",
-      el("div", { class: "right" },
+      b.mine === "saved" ? "" : el("div", { class: "right" },
         el("button", { class: "with only", title: "Look for new mods now", "aria-label": "Refresh", onclick: () => fill(true, true) }, icon("refresh")),
         b.mine ? null : dropMenu("sort", "Sort: ", sortNames[b.sort], [Object.entries(sortNames).map(([k, text]) => [text, k === b.sort, guard(async () => {
           b.sort = k; fill(true); focusMenu("sort"); await api("browse", { sort: k });
         })])])));
     body.replaceChildren(list.node);
+    lookAtStars(); // they may have changed while the list was away
+    lookAgain();
     count();
     watcher.disconnect();
     if (list.more) watcher.observe(list.end);
@@ -249,6 +274,7 @@ export async function renderBrowse() {
   }
   b.refill = fill;
   fill();
+  if (saved) renewBookmarks();
 }
 
 /* ---------- filters ---------- */
@@ -303,7 +329,8 @@ export function paneItems() {
   const cats = [...(b.cats || [])].sort((x, y) => y.count - x.count);
   return [
     item("All mods", !b.mine && !b.member && !b.cat, () => goBrowse({ cat: 0 }), icon("mods")),
-    item("Installed", b.mine, () => goBrowse({ mine: true }), icon("check"), updates().length ? plural(updates().length, "update") : null),
+    item("Bookmarked", b.mine === "saved", () => goBrowse({ mine: "saved" }), icon("bookmark"), bookmarks().length || null),
+    item("Installed", b.mine === true, () => goBrowse({ mine: true }), icon("check"), updates().length ? plural(updates().length, "update") : null),
     ...cats.map((c) => (c.kids.length
       ? el("details", { class: "tree", open: closed.has(c.id) ? null : true, ontoggle: (e) => { if (e.target.open) closed.delete(c.id); else closed.add(c.id); } },
         el("summary", {}, c.name), one({ ...c, name: "All of " + c.name, icon: "" }), all(c.kids).filter((k) => k.count).sort((x, y) => x.name.localeCompare(y.name)).map(one))
@@ -328,7 +355,7 @@ async function loadCats() {
 export async function goBrowse({ cat = 0, who = 0, member = null, mine = false }) {
   const same = state.view === "browse" && !b.mod && b.cat === cat && b.who === who && b.member?.id === member?.id && b.mine === mine;
   if (same) { main.scrollTop = 0; return; }
-  if (mine || member && member.id !== b.member?.id) b.search = "";
+  if (mine || b.mine === "saved" || member && member.id !== b.member?.id) b.search = "";
   Object.assign(b, { cat, who, member, mine, mod: null });
   visit();
   await render();
@@ -348,6 +375,7 @@ export async function findFor(text, category) {
 
 // Puts back what a step in the window's history showed.
 export function restore(to) {
+  if (to.mine !== b.mine && (to.mine === "saved" || b.mine === "saved")) b.search = "";
   Object.assign(b, { cat: to.cat, who: to.who || 0, member: to.member, mine: to.mine });
   if (to.id !== (b.mod?.id || 0)) b.mod = to.id ? { id: to.id } : null;
 }
@@ -401,7 +429,7 @@ function aside() {
   const now = m.files.filter((f) => !f.old), old = m.files.filter((f) => f.old), mine = installed(m.id), s = standing(m);
   const fact = (k, v) => (v ? el("div", { class: "fact" }, el("span", { class: "dim" }, k), el("span", {}, v)) : null);
   side.replaceChildren(
-    star(m, true), brokenNote(m.id) || "",
+    star(m, true), bookmark(m, true) || "", brokenNote(m.id) || "",
     ...mine.map((x) => el("div", { class: "mine" }, onOff(x, refreshBadges), el("div", {}, el("strong", {}, isOld(x, m) ? "Update available" : "Installed"), el("p", { class: "dim" }, x.category + (x.parts.some((p) => !p.on) ? ", " + x.parts.filter((p) => p.on).length + " of " + x.parts.length + " parts on" : ""))),
       el("div", { class: "keys" }, isOld(x, m) ? null : el("button", { title: again, disabled: s === "busy", onclick: guard(() => reinstall(x)) }, "Reinstall"), el("button", { title: previewHint, onclick: guard(() => updatePreviews([x])) }, "Update preview"), el("button", { onclick: guard(() => showInstalled(x.key)) }, "Show")), bug(x, true))),
     now.length || s === "installed" ? action(m, "big") : el("p", { class: "dim" }, "The author offers no file here."),

@@ -1,5 +1,6 @@
 import { again, applySettings, closePage, face, findFor, openPage, paneItems, place as browsePlace, refreshBadges, reinstall, renderBrowse, restore, watch } from "./browse.js";
 import { bug, isBroken, learnBroken, setBroken } from "./broken.js";
+import { learnBookmarks } from "./bookmarks.js";
 import { isFavorite, learnFavorites, renderFavorites, setFavorite, star } from "./favorites.js";
 import { renderHistory } from "./history.js";
 import { renderDownloads } from "./downloads.js";
@@ -37,9 +38,10 @@ export const guard = (f) => async (...a) => {
 
 export async function load() {
   const { version } = await api("version"); // first, so a change during loading is noticed later
-  const [lib, set, favorites, broken] = await Promise.all([api("library"), api("settings"), api("favorites"), api("broken")]);
+  const [lib, set, favorites, broken, bookmarks] = await Promise.all([api("library"), api("settings"), api("favorites"), api("broken"), api("bookmarks")]);
   learnBroken(broken);
   learnFavorites(favorites);
+  learnBookmarks(bookmarks);
   state.mods = lib.mods;
   await learnSets();
   state.blur = set.settings.blurNsfw;

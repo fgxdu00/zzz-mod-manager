@@ -38,6 +38,9 @@ export function star(m, big) {
 }
 function redraw() {
   if (state.view === "favorites" && !state.mod) { state.refill?.(); return; }
+  lookAtStars();
+}
+export function lookAtStars() {
   for (const b of document.querySelectorAll(".star")) look(b, isFavorite(b.mod), b.mod.name);
 }
 

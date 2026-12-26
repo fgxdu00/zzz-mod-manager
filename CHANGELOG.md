@@ -2,6 +2,11 @@
 
 The text under a version becomes the text of its release, and the app shows it in Settings, Updates.
 
+## 2.7.7
+
+- **Bookmarks**: click the new bookmark on a mod in Browse to install it later. All of them are in Browse under Bookmarked, with a search, and installing one takes it off the list
+- Fixed: a star set on a mod's page in Browse did not show on its card after going back
+
 ## 2.7.6
 
 - **Fixed: the preview now changes with the mod.** Updating or reinstalling a mod from GameBanana takes the pictures that its page has now

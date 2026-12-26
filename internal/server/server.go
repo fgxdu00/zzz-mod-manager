@@ -483,6 +483,16 @@ func (s *Server) browse(mux *http.ServeMux) {
 			return none{}, a.SetFavorite(r.Context(), in.Mod, in.Key, in.On)
 		})(w, r)
 	})
+	get("/api/bookmarks", func(*http.Request, func(string) int) (any, error) { return a.Store.Bookmarks() })
+	get("/api/bookmarks/renew", func(r *http.Request, _ func(string) int) (any, error) { return a.RenewBookmarks(r.Context()) })
+	mux.HandleFunc("POST /api/bookmarks", func(w http.ResponseWriter, r *http.Request) {
+		post(func(in struct {
+			Mod int
+			On  bool
+		}) (any, error) {
+			return none{}, a.SetBookmark(r.Context(), in.Mod, in.On)
+		})(w, r)
+	})
 	get("/api/broken", func(*http.Request, func(string) int) (any, error) { return a.Store.Broken() })
 	mux.HandleFunc("POST /api/broken", post(func(in struct {
 		Key  string

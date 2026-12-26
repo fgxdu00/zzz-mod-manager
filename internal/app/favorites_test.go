@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/fgxdu00/zzz-mod-configurator/internal/store"
 )
 
 func TestFavorites(t *testing.T) {
@@ -41,5 +43,54 @@ func TestFavorites(t *testing.T) {
 	}
 	if l, _ = a.Store.Favorites(); len(l) != 1 {
 		t.Error(l)
+	}
+}
+
+// A bookmark stays until its mod is installed.
+func TestBookmarks(t *testing.T) {
+	a, _, _ := shop(t)
+	ctx := t.Context()
+	marks := func() []store.Favorite {
+		t.Helper()
+		l, err := a.Store.Bookmarks()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return l
+	}
+	for range 2 {
+		if err := a.SetBookmark(ctx, 77, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if l := marks(); len(l) != 1 || l[0].Card.ID != 77 || l[0].Card.Name == "" {
+		t.Fatal(l)
+	}
+	if l, _ := a.Store.Favorites(); len(l) != 0 {
+		t.Error("it got a star too", l)
+	}
+	if l, err := a.RenewBookmarks(ctx); err != nil || len(l) != 1 {
+		t.Error(l, err)
+	}
+	if a.SetBookmark(ctx, 0, true) == nil {
+		t.Error("a mod without a page was bookmarked")
+	}
+	if err := a.SetBookmark(ctx, 77, false); err != nil || len(marks()) != 0 {
+		t.Error(marks(), err)
+	}
+	if err := a.SetBookmark(ctx, 77, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.SetFavorite(ctx, 77, "", true); err != nil {
+		t.Fatal(err)
+	}
+	if d := finish(t, a, InstallRequest{Mod: 77, Files: []int{999}, Name: "Coat", Category: "Anna"}); d.State != "failed" || len(marks()) != 1 {
+		t.Error("a failed install took the bookmark", d.State, marks())
+	}
+	if d := finish(t, a, InstallRequest{Mod: 77, Files: []int{700}, Name: "Coat", Category: "Anna"}); d.State != "done" || len(marks()) != 0 {
+		t.Error("still bookmarked after the install", d.State, marks())
+	}
+	if l, _ := a.Store.Favorites(); len(l) != 1 {
+		t.Error("the star is gone", l)
 	}
 }

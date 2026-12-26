@@ -71,6 +71,9 @@ func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			"_aPreviewMedia": map[string]any{"_aImages": s.images(base)},
 			"_aFiles":        []any{map[string]any{"_idRow": 700, "_sFile": "coat.zip", "_nFilesize": len(s.archive), "_sMd5Checksum": s.md5, "_sDownloadUrl": base + "/dl/700", "_sAvResult": s.unsafe}},
 		})
+	case "/apiv6/Mod/Multi":
+		json.NewEncoder(w).Encode([]any{map[string]any{"_idRow": 77, "_sName": "Coat: Red / Blue?", "_tsDateAdded": 1.7e9, "_tsDateUpdated": s.updated,
+			"_aSubmitter": map[string]any{"_idRow": 5, "_sName": "Maker"}, "_aCategory": map[string]any{"_sName": "Anna"}}})
 	case "/dl/700":
 		http.Redirect(w, r, "/files/coat.zip", http.StatusFound)
 	case "/files/coat.zip":

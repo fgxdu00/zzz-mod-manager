@@ -73,6 +73,8 @@ This is a fan project. It is not connected to HoYoverse, GameBanana or the maker
   The Mods page can show only these, and Browse still marks them after you removed them.
 - **Favorites**: click the star on a mod, in Browse or in your own list, to keep it for later. The Favorites tab shows all of
   them, only the installed ones, or only those you have not installed yet.
+- **Bookmarks**: click the bookmark on a mod in Browse that you want to install later. Browse, Bookmarked lists them,
+  and installing one takes it off the list.
 - **Backups**, in Settings: undoes any save, byte for byte. You choose how long backups stay and how much space they take.
 
 Sort by character, name, enabled, baked, date added or date changed. Press **Select** to pick several mods and change them together. Right-click a mod to enable or disable it, open its GameBanana page in Browse, open its folder, copy its name or remove it. The mouse's back and forward buttons work.

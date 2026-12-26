@@ -17,22 +17,35 @@ type Favorite struct {
 
 func (f Favorite) is(g Favorite) bool { return f.Key == g.Key && f.Card.ID == g.Card.ID }
 
+// The mods with a star, and those from GameBanana that the user wants to install later.
+const favorites, bookmarks = "favorites.json", "bookmarks.json"
+
 // Favorites returns the mods with a star, the newest first.
 func (s *Store) Favorites() ([]Favorite, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.favorites()
+	return s.kept(favorites)
 }
 
-func (s *Store) favorites() ([]Favorite, error) {
-	v := []Favorite{}
-	return v, s.load("favorites.json", &v)
-}
-
-func (s *Store) SetFavorite(f Favorite, on bool) error {
+// Bookmarks returns the bookmarked mods, the newest first.
+func (s *Store) Bookmarks() ([]Favorite, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	list, err := s.favorites()
+	return s.kept(bookmarks)
+}
+
+func (s *Store) kept(file string) ([]Favorite, error) {
+	v := []Favorite{}
+	return v, s.load(file, &v)
+}
+
+func (s *Store) SetFavorite(f Favorite, on bool) error { return s.keep(favorites, f, on) }
+func (s *Store) SetBookmark(f Favorite, on bool) error { return s.keep(bookmarks, f, on) }
+
+func (s *Store) keep(file string, f Favorite, on bool) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	list, err := s.kept(file)
 	if err != nil {
 		return err
 	}
@@ -45,14 +58,23 @@ func (s *Store) SetFavorite(f Favorite, on bool) error {
 	} else {
 		list = slices.Delete(list, i, i+1)
 	}
-	return s.save("favorites.json", list)
+	return s.save(file, list)
 }
 
 // RenewFavorites replaces the cards of favorites with newer ones.
 func (s *Store) RenewFavorites(cards []gamebanana.Card) ([]Favorite, error) {
+	return s.renew(favorites, cards)
+}
+
+// RenewBookmarks does the same for bookmarks.
+func (s *Store) RenewBookmarks(cards []gamebanana.Card) ([]Favorite, error) {
+	return s.renew(bookmarks, cards)
+}
+
+func (s *Store) renew(file string, cards []gamebanana.Card) ([]Favorite, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	list, err := s.favorites()
+	list, err := s.kept(file)
 	if err != nil {
 		return nil, err
 	}
@@ -65,7 +87,7 @@ func (s *Store) RenewFavorites(cards []gamebanana.Card) ([]Favorite, error) {
 		}
 	}
 	if changed {
-		err = s.save("favorites.json", list)
+		err = s.save(file, list)
 	}
 	return list, err
 }
