@@ -4,6 +4,7 @@ import { binButton, dropMenu, guard, load, onOff, removeMods, state } from "./ap
 import { again, drop, openPage, rate, reinstall, retry, showInstalled, size, watch } from "./browse.js";
 import { addMod } from "./add.js";
 import { isBroken, setBroken } from "./broken.js";
+import { isBookmarked, setBookmark } from "./bookmarks.js";
 import { isFavorite, setFavorite } from "./favorites.js";
 import { hasUpdate, isOwn, updateButton, updatePreviews } from "./updates.js";
 import { openSettings } from "./settings.js";
@@ -71,6 +72,7 @@ function row(d) {
     d.mod > 0 ? ["Open in the web browser", false, guard(() => api("web", { url: "https://gamebanana.com/mods/" + d.mod }))] : null,
     mod ? ["Open folder", false, guard(() => api("open", { mod: mod.id }))] : null,
     mod ? [isFavorite(mod) ? "Remove from favorites" : "Add to favorites", false, guard(async () => { await setFavorite(mod, !isFavorite(mod)); tick(); })] : null,
+    mod && d.mod > 0 ? [isBookmarked(mod) ? "Remove from bookmarks" : "Add to bookmarks", false, guard(async () => { await setBookmark(mod, !isBookmarked(mod)); tick(); })] : null,
     mod && d.mod > 0 ? ["Update preview", false, guard(async () => { await updatePreviews([mod]); tick(); })] : null,
     mod ? [isBroken(mod) ? "Not broken any more" : "Mark as broken", false, guard(async () => { await setBroken(mod, !isBroken(mod)); tick(); })] : null,
     d.state === "done" ? ["Take off this list", false, guard(async () => { await drop(d.id); tick(); })] : null].filter(Boolean)].filter((g) => g.length));

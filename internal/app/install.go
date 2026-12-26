@@ -510,9 +510,6 @@ func (a *App) run(ctx context.Context, d *Download, work func(ctx context.Contex
 		}
 		set(func() { d.next, d.wake = time.Time{}, nil })
 	}
-	if err == nil && d.Mod > 0 {
-		a.SetBookmark(ctx, d.Mod, false) // it was for later, and that is now. If this fails, it only stays on the list
-	}
 	set(func() {
 		if err != nil && ctx.Err() != nil && (d.paused || a.queue.closing) {
 			rest()

@@ -17,7 +17,7 @@ type Favorite struct {
 
 func (f Favorite) is(g Favorite) bool { return f.Key == g.Key && f.Card.ID == g.Card.ID }
 
-// The mods with a star, and those from GameBanana that the user wants to install later.
+// The mods with a star, and those from GameBanana to install later or again.
 const favorites, bookmarks = "favorites.json", "bookmarks.json"
 
 // Favorites returns the mods with a star, the newest first.

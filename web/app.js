@@ -1,6 +1,6 @@
 import { again, applySettings, closePage, face, findFor, openPage, paneItems, place as browsePlace, refreshBadges, reinstall, renderBrowse, restore, watch } from "./browse.js";
 import { bug, isBroken, learnBroken, setBroken } from "./broken.js";
-import { learnBookmarks } from "./bookmarks.js";
+import { bookmark, isBookmarked, learnBookmarks, setBookmark } from "./bookmarks.js";
 import { isFavorite, learnFavorites, renderFavorites, setFavorite, star } from "./favorites.js";
 import { renderHistory } from "./history.js";
 import { renderDownloads } from "./downloads.js";
@@ -312,6 +312,7 @@ function modMenu(e, m, after) {
     item(m.active ? "off" : "check", m.active ? "Disable" : "Enable", async () => { try { await setActive([m], !m.active); } finally { after(); } }),
     hasUpdate(m) ? item("download", "Update", () => update(m)) : null,
     item("star", isFavorite(m) ? "Remove from favorites" : "Add to favorites", () => setFavorite(m, !isFavorite(m))),
+    isOwn(m) ? null : item("bookmark", isBookmarked(m) ? "Remove from bookmarks" : "Add to bookmarks", () => setBookmark(m, !isBookmarked(m))),
     item("bug", isBroken(m) ? "Not broken any more" : "Mark as broken", () => setBroken(m, !isBroken(m))),
     m.image ? item("look", "View pictures", () => viewPictures(m)) : null,
     isOwn(m) || hasUpdate(m) ? null : item("refresh", "Reinstall", () => reinstall(m)),
@@ -527,7 +528,7 @@ function renderMods() {
         onclick: () => { if (picked) state.picked.delete(m.id); else state.picked.add(m.id); fill(); },
       }, picture(m), el("span", { class: "mark" }, icon("check")), words), el("span", { class: "switch dim" }, m.active ? "Enabled" : "Disabled"));
     }
-    return el("div", box, el("button", { class: "open", onclick: guard(() => openMod(m.id)) }, picture(m), updateTag(m), words), star(m), bug(m), onOff(m, fill), updateButton(m), binButton(m.name, () => removeMods([m])));
+    return el("div", box, el("button", { class: "open", onclick: guard(() => openMod(m.id)) }, picture(m), updateTag(m), words), star(m), bug(m), bookmark(m), onOff(m, fill), updateButton(m), binButton(m.name, () => removeMods([m])));
   }
 
   function bulk(shown) {
@@ -657,7 +658,7 @@ function renderMod() {
     picture(m), el("span", { class: "look" }, icon("look"), pictures.length > 1 ? pictures.length : null)) : picture(m),
     el("div", {}, el("strong", {}, m.category), el("p", { class: "dim" }, m.author ? "By " + m.author : "")),
     onOff(m, redraw),
-    star(m, true),
+    star(m, true), bookmark(m, true),
     bug(m, true),
     el("div", { class: "stack" },
       usable && m.status !== "baked" ? el("button", { class: "main", onclick: save({ bake: true }) }, "Bake this look") : null,
@@ -896,7 +897,7 @@ export const binButton = (name, run) => el("button", {
 // Takes mods out of the mods folder. If they are kept, this needs no question, only a way back.
 export async function removeMods(mods) {
   if (state.noBackups && !(await ask(mods.length === 1 ? "Delete this mod?" : "Delete " + mods.length + " mods?",
-    (mods.length === 1 ? "\u201c" + mods[0].name + "\u201d will" : "They will") + " be gone for good, because backups of mods are switched off.", "Delete"))) return false;
+    (mods.length === 1 ? "\u201c" + mods[0].name + "\u201d will" : "They will") + " be gone for good, because backups of mods are switched off." + (mods.every((m) => !isOwn(m) && isBookmarked(m)) ? (mods.length === 1 ? " It stays" : " They stay") + " in your bookmarks, so you can install " + (mods.length === 1 ? "it" : "them") + " again." : ""), "Delete"))) return false;
   const gone = [];
   let problem;
   for (const m of mods) try { gone.push(await api("remove", { mod: m.id })); } catch (e) { problem = e; }

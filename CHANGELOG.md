@@ -2,6 +2,11 @@
 
 The text under a version becomes the text of its release, and the app shows it in Settings, Updates.
 
+## 2.7.8
+
+- **Bookmarks for installed mods too**, in the same list: on the card, in the right-click menu, on the mod's page and on the Downloads page. So you can delete a mod and find it again later
+- A bookmark now stays when you install the mod. Only you take it off the list
+
 ## 2.7.7
 
 - **Bookmarks**: click the new bookmark on a mod in Browse to install it later. All of them are in Browse under Bookmarked, with a search, and installing one takes it off the list

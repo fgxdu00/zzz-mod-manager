@@ -46,7 +46,7 @@ func TestFavorites(t *testing.T) {
 	}
 }
 
-// A bookmark stays until its mod is installed.
+// A bookmark stays when its mod is installed and when it is removed.
 func TestBookmarks(t *testing.T) {
 	a, _, _ := shop(t)
 	ctx := t.Context()
@@ -84,11 +84,18 @@ func TestBookmarks(t *testing.T) {
 	if err := a.SetFavorite(ctx, 77, "", true); err != nil {
 		t.Fatal(err)
 	}
-	if d := finish(t, a, InstallRequest{Mod: 77, Files: []int{999}, Name: "Coat", Category: "Anna"}); d.State != "failed" || len(marks()) != 1 {
-		t.Error("a failed install took the bookmark", d.State, marks())
+	d := finish(t, a, InstallRequest{Mod: 77, Files: []int{700}, Name: "Coat", Category: "Anna"})
+	if d.State != "done" || len(marks()) != 1 {
+		t.Error("the install took the bookmark", d.State, marks())
 	}
-	if d := finish(t, a, InstallRequest{Mod: 77, Files: []int{700}, Name: "Coat", Category: "Anna"}); d.State != "done" || len(marks()) != 0 {
-		t.Error("still bookmarked after the install", d.State, marks())
+	if err := a.BackUpMods(false); err != nil { // so removing deletes the files
+		t.Fatal(err)
+	}
+	if _, err := a.Remove(d.Key); err != nil || len(marks()) != 1 {
+		t.Error("removing took the bookmark", marks(), err)
+	}
+	if d := finish(t, a, InstallRequest{Mod: 77, Files: []int{700}, Name: "Coat", Category: "Anna"}); d.State != "done" || len(marks()) != 1 {
+		t.Error("it can't be installed again", d.State, marks())
 	}
 	if l, _ := a.Store.Favorites(); len(l) != 1 {
 		t.Error("the star is gone", l)

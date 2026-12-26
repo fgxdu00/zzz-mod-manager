@@ -205,6 +205,7 @@ dialog progress { width: 100%; margin-top: 14px; }
 .bookmark { color: var(--dim); }
 .bookmark[aria-pressed=true] .icon { fill: var(--accent); stroke: var(--accent); }
 .card > .bookmark { position: absolute; top: 42px; right: 6px; display: grid; padding: 5px; border-radius: 50%; border-color: transparent; background: #202020a8; color: #fff; }
+.card > .bug + .bookmark { top: 78px; }
 .card > .bookmark:hover { background: #202020e8; }
 .star.with, .bug.with, .bookmark.with { justify-content: center; color: var(--text); }
 /* Marked as broken */

@@ -67,7 +67,7 @@ function openSaved() {
   const grid = el("div", { class: "grid wide" }, cards.map(card));
   list = { saved: true, key: key(), grid, end: el("div"), y, page: 1, more: false, ids: new Set(), cards, total: cards.length };
   list.node = el("div", {}, grid, cards.length ? null : el("p", { class: "empty" }, every.length ? "No bookmarks match."
-    : "No bookmarks yet. Click the bookmark on a mod in Browse to keep it here until you install it."));
+    : "No bookmarks yet. Click the bookmark on a mod in Browse to keep it here. Bookmarks stay when you install or remove a mod."));
 }
 export async function showSaved() {
   if (state.view !== "browse" || state.mod) b.mod = { id: -1 }; // so this counts as a new page

@@ -1,34 +1,38 @@
-// Mods from GameBanana that the user wants to install later. Installing one takes it off the list.
+// Mods from GameBanana to install later or again. A bookmark stays until the user takes it away,
+// whether the mod is installed or not.
 import { $, api, el, icon } from "./ui.js";
+import { isOwn, modID } from "./updates.js";
 import { guard, renderPane, state, toast } from "./app.js";
-import { installed, refillSaved, showSaved } from "./browse.js";
+import { refillSaved, showSaved } from "./browse.js";
 
 let list = [];
 export const learnBookmarks = (l) => { list = l; };
 export const bookmarks = () => list.map((x) => x.card);
-const isBookmarked = (id) => list.some((x) => x.card.id === id);
+// m is an installed mod, or a card or page from the site.
+const pageOf = (m) => ("key" in m ? modID(m.url) : m.id);
+export const isBookmarked = (m) => { const id = pageOf(m); return list.some((x) => x.card.id === id); };
 
-// c is a card from the site or the page of a mod.
-async function setBookmark(c, on) {
-  const before = list;
-  list = on ? [{ time: new Date().toISOString(), card: c }, ...before] : before.filter((x) => x.card.id !== c.id);
+export async function setBookmark(m, on) {
+  const before = list, id = pageOf(m), c = "key" in m ? { id, name: m.name, author: m.author, category: m.category, updated: 0 } : m;
+  list = on ? [{ time: new Date().toISOString(), card: c }, ...before] : before.filter((x) => x.card.id !== id);
   redraw();
-  try { await api("bookmarks", { mod: c.id, on }); list = await api("bookmarks"); } catch (e) { list = before; throw e; } finally { redraw(); }
-  toast(c.name + (on ? " is bookmarked." : " is no longer bookmarked."), on ? { label: "Show", run: guard(showSaved) } : { label: "Undo", run: guard(() => setBookmark(c, true)) });
+  try { await api("bookmarks", { mod: id, on }); list = await api("bookmarks"); } catch (e) { list = before; throw e; } finally { redraw(); }
+  toast(m.name + (on ? " is bookmarked." : " is no longer bookmarked."), on ? { label: "Show", run: guard(showSaved) } : { label: "Undo", run: guard(() => setBookmark(m, true)) });
 }
 
 function look(b) {
-  const on = isBookmarked(b.mod.id), text = $("span", b);
+  const on = isBookmarked(b.mod), text = $("span", b);
   b.setAttribute("aria-pressed", String(on));
-  b.title = on ? "Bookmarked. Click to take it off the list" : "Bookmark it to install it later";
+  b.title = on ? "Bookmarked. Click to take it off the list" : "Bookmark it to install it later or again";
   b.ariaLabel = b.mod.name + " is bookmarked";
-  if (text) text.textContent = on ? "Bookmarked" : "Bookmark for later";
+  if (text) text.textContent = on ? "Bookmarked" : "Add to bookmarks";
 }
-// The bookmark of a mod, on its card or with words on its page. An installed mod needs none.
-export function bookmark(c, big) {
-  if (installed(c.id).length && !isBookmarked(c.id)) return null;
-  const b = el("button", { class: big ? "bookmark with" : "bookmark", onclick: guard(() => setBookmark(c, !isBookmarked(c.id))) }, icon("bookmark"), big ? el("span") : null);
-  b.mod = c;
+// The bookmark of a mod, on its card or with words on its page. The user's own mods have
+// no page to install them from again.
+export function bookmark(m, big) {
+  if ("key" in m && isOwn(m)) return null;
+  const b = el("button", { class: big ? "bookmark with" : "bookmark", onclick: guard(() => setBookmark(m, !isBookmarked(m))) }, icon("bookmark"), big ? el("span") : null);
+  b.mod = m;
   look(b);
   return b;
 }

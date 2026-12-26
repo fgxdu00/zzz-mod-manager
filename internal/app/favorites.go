@@ -59,7 +59,8 @@ func (a *App) RenewFavorites(ctx context.Context) ([]store.Favorite, error) {
 	return a.Store.RenewFavorites(cards)
 }
 
-// SetBookmark keeps a mod from GameBanana for later, or takes it off that list.
+// SetBookmark keeps the page of a mod, installed or not, so that it can be installed later or again.
+// Only the user takes it off that list.
 func (a *App) SetBookmark(ctx context.Context, id int, on bool) error {
 	if id <= 0 {
 		return errors.New("that is not a mod from GameBanana")
